@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VEDIT PRO – Video Editor & Converter</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter Font -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .hide-scrollbar::-webkit-scrollbar { display: none; }
+    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-[#09090B] text-zinc-100 transition-colors duration-200 min-h-screen pb-16">
+
+  <!-- Hidden File Inputs -->
+  <input id="videoInput" type="file" accept="video/*" class="hidden" />
+  <input id="watermarkInput" type="file" accept="image/*" class="hidden" />
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl shadow-xl border border-blue-500/40 bg-zinc-900 text-white text-sm flex items-center gap-2">
+    <span class="w-2 h-2 rounded-full bg-blue-500"></span>
+    <span id="toastText"></span>
+  </div>
+
+  <!-- Header -->
+  <header class="sticky top-0 z-40 border-b backdrop-blur-md bg-[#09090B]/85 dark:bg-[#09090B]/85 border-zinc-800 light:bg-white/85">
+    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
+      <div id="logoBtn" class="flex items-center gap-3 cursor-pointer">
+        <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-white font-black text-lg shadow-lg shadow-blue-600/30">
+          V
+        </div>
+        <div>
+          <h1 class="font-bold tracking-tight text-base leading-none">VEDIT PRO</h1>
+          <p class="text-[11px] text-zinc-400">Video Editor & Converter Studio</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="selectVideoBtn" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition flex items-center gap-1.5">
+          <span>+</span> Select Video
+        </button>
+        <button id="themeToggleBtn" class="px-3 py-2 rounded-xl border border-zinc-700 bg-zinc-900 text-xs font-medium transition">
+          ☀️ Light
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 pt-6 space-y-6">
+    <!-- Error Banner -->
+    <div id="errorBanner" class="hidden p-3.5 rounded-xl border border-red-500/40 bg-red-500/10 text-red-400 text-sm flex items-center justify-between">
+      <span id="errorText"></span>
+      <button id="dismissErrorBtn" class="text-xs underline">Dismiss</button>
+    </div>
+
+    <!-- Active Video Summary Bar -->
+    <div id="videoSummaryBar" class="hidden p-4 rounded-2xl border border-zinc-800 bg-[#121215] flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-blue-600/15 text-blue-500 flex items-center justify-center text-lg">🎬</div>
+        <div class="min-w-0">
+          <p id="metaName" class="font-semibold text-sm truncate max-w-xs sm:max-w-md"></p>
+          <p id="metaDetails" class="text-xs text-zinc-400"></p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="backToDashBtn" class="hidden px-3 py-1.5 rounded-lg border border-zinc-700 text-xs">← Dashboard</button>
+        <button id="changeVideoBtn" class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white text-xs">Change</button>
+      </div>
+    </div>
+
+    <!-- DASHBOARD VIEW -->
+    <section id="dashboardView" class="space-y-6">
+      <div class="p-6 rounded-3xl border border-zinc-800 bg-[#121215] flex flex-col md:flex-row items-center justify-between gap-6">
+        <div class="space-y-2 max-w-xl">
+          <span class="inline-block px-2.5 py-1 rounded-full text-[11px] font-semibold bg-blue-600/15 text-blue-500">
+            100% Local Device Processing
+          </span>
+          <h2 class="text-2xl sm:text-3xl font-bold tracking-tight">Professional Mobile Video Studio</h2>
+          <p class="text-sm text-zinc-400">
+            Trim, compress, resize, convert codecs, extract audio, and export videos directly on your device without mandatory cloud uploads.
+          </p>
+        </div>
+        <button id="heroImportBtn" class="w-full md:w-auto px-6 py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm shadow-lg shadow-blue-600/25 transition">
+          Import Video from Storage
+        </button>
+      </div>
+
+      <div id="dashboardGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3.5"></div>
+    </section>
+
+    <!-- STUDIO WORKSPACE VIEW -->
+    <section id="studioView" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Left: Video Preview -->
+      <div class="lg:col-span-7 space-y-4">
+        <div class="rounded-2xl border border-zinc-800 bg-[#121215] overflow-hidden">
+          <div class="aspect-video bg-black relative flex items-center justify-center overflow-hidden">
+            <video id="previewVideo" controls playsinline class="hidden w-full h-full object-contain transition-all"></video>
+            <div id="overlayTextPreview" class="hidden pointer-events-none absolute bottom-10 left-0 right-0 text-center font-bold text-xl px-4" style="text-shadow: 0 2px 8px rgba(0,0,0,0.85);"></div>
+            <img id="watermarkPreview" class="hidden pointer-events-none absolute top-4 right-4 w-16 opacity-90 rounded" alt="Watermark" />
+
+            <div id="emptyPreview" class="text-center p-8 space-y-3">
+              <div class="text-4xl">🎥</div>
+              <p class="text-sm text-zinc-400">No video selected yet</p>
+              <button id="emptyImportBtn" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold">Choose Video File</button>
+            </div>
+          </div>
+
+          <!-- Progress Bar -->
+          <div id="progressContainer" class="hidden p-4 border-t border-zinc-800/60 space-y-2">
+            <div class="flex justify-between text-xs font-medium">
+              <span id="statusText">Processing...</span>
+              <span id="progressPercent" class="text-blue-500">0%</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-zinc-800 overflow-hidden">
+              <div id="progressBar" class="h-full bg-blue-600 transition-all duration-150" style="width: 0%"></div>
+            </div>
+            <button id="cancelExportBtn" class="hidden mt-1 px-3 py-1 rounded-lg bg-red-600/20 text-red-400 text-xs font-medium hover:bg-red-600/30">
+              Cancel Processing
+            </button>
+          </div>
+        </div>
+
+        <!-- Export Summary -->
+        <div class="p-4 rounded-2xl border border-zinc-800 bg-[#121215] grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+          <div>
+            <p class="text-zinc-400">Output Format</p>
+            <p id="summaryFormat" class="font-semibold mt-0.5">WEBM</p>
+          </div>
+          <div>
+            <p class="text-zinc-400">Resolution</p>
+            <p id="summaryRes" class="font-semibold mt-0.5">Original</p>
+          </div>
+          <div>
+            <p class="text-zinc-400">FPS / Codec</p>
+            <p id="summaryFpsCodec" class="font-semibold mt-0.5">30 FPS • VP9</p>
+          </div>
+          <div>
+            <p class="text-zinc-400">Est. Output Size</p>
+            <p id="summarySize" class="font-semibold text-blue-500 mt-0.5">0 B</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Dynamic Tool Panel -->
+      <div class="lg:col-span-5 p-5 rounded-2xl border border-zinc-800 bg-[#121215] space-y-5">
+        <!-- Editor / Trimmer Controls -->
+        <div id="panelEditor" class="hidden space-y-4">
+          <h2 class="font-bold text-base">Editing & Adjustments</h2>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="text-xs text-zinc-400">Trim Start (<span id="trimStartLabel">00:00</span>)</label>
+              <input id="trimStartInput" type="range" min="0" max="10" step="0.1" value="0" class="w-full accent-blue-600" />
+            </div>
+            <div>
+              <label class="text-xs text-zinc-400">Trim End (<span id="trimEndLabel">00:00</span>)</label>
+              <input id="trimEndInput" type="range" min="0" max="10" step="0.1" value="0" class="w-full accent-blue-600" />
+            </div>
+          </div>
+
+          <div>
+            <label class="text-xs text-zinc-400">Playback Speed</label>
+            <div id="speedButtons" class="flex flex-wrap gap-1.5 mt-1"></div>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <button id="rotateBtn" class="px-3 py-1.5 rounded-lg border border-zinc-700 text-xs">↻ Rotate (0°)</button>
+            <button id="flipHBtn" class="px-3 py-1.5 rounded-lg border border-zinc-700 text-xs">⇆ Flip H</button>
+            <button id="flipVBtn" class="px-3 py-1.5 rounded-lg border border-zinc-700 text-xs">⇅ Flip V</button>
+          </div>
+
+          <div class="space-y-2 text-xs">
+            <div class="flex justify-between"><span>Brightness</span><span id="brightnessVal">100%</span></div>
+            <input id="brightnessInput" type="range" min="50" max="150" value="100" class="w-full accent-blue-600" />
+            <div class="flex justify-between"><span>Contrast</span><span id="contrastVal">100%</span></div>
+            <input id="contrastInput" type="range" min="50" max="150" value="100" class="w-full accent-blue-600" />
+            <div class="flex justify-between"><span>Saturation</span><span id="saturationVal">100%</span></div>
+            <input id="saturationInput" type="range" min="0" max="200" value="100" class="w-full accent-blue-600" />
+          </div>
+
+          <div class="space-y-2">
+            <label class="text-xs text-zinc-400">Text / Subtitle Overlay</label>
+            <div class="flex gap-2">
+              <input id="overlayTextInput" type="text" placeholder="Add caption or title..." class="flex-1 px-3 py-2 rounded-xl border border-zinc-700 bg-zinc-900 text-xs" />
+              <input id="overlayColorInput" type="color" value="#ffffff" class="w-9 h-9 rounded-lg cursor-pointer bg-transparent" />
+            </div>
+            <button id="watermarkBtn" class="w-full py-2 rounded-xl border border-zinc-700 text-xs font-medium">+ Add Image / Logo Watermark</button>
+          </div>
+        </div>
+
+        <!-- Compressor Controls -->
+        <div id="panelCompressor" class="hidden space-y-4">
+          <h2 class="font-bold text-base">Video Compressor</h2>
+          <div id="compressionPresetsList" class="space-y-2"></div>
+          <div>
+            <label class="text-xs text-zinc-400">Target File Size (MB)</label>
+            <input id="targetSizeInput" type="number" step="0.5" min="0.5" placeholder="e.g. 10" class="w-full mt-1 px-3 py-2 rounded-xl border border-zinc-700 bg-zinc-900 text-sm" />
+          </div>
+          <div>
+            <label class="text-xs text-zinc-400">Manual Bitrate: <span id="bitrateLabel">2.00 Mbps</span></label>
+            <input id="bitrateSlider" type="range" min="250000" max="15000000" step="250000" value="2000000" class="w-full accent-blue-600" />
+          </div>
+        </div>
+
+        <!-- Converter Controls -->
+        <div id="panelConverter" class="hidden space-y-4">
+          <h2 class="font-bold text-base">Format & Codec Converter</h2>
+          <div id="formatButtons" class="grid grid-cols-3 gap-2"></div>
+          <p id="formatDesc" class="text-xs text-zinc-400"></p>
+          <div class="space-y-2">
+            <label class="text-xs text-zinc-400">Video Codec</label>
+            <div id="codecList" class="space-y-2"></div>
+          </div>
+        </div>
+
+        <!-- Resizer Controls -->
+        <div id="panelResizer" class="hidden space-y-4">
+          <h2 class="font-bold text-base">Size & Quality Controller</h2>
+          <div id="resolutionButtons" class="grid grid-cols-2 gap-2"></div>
+          <div id="customResInputs" class="hidden grid grid-cols-2 gap-2">
+            <input id="customWidthInput" type="number" placeholder="Width" class="px-3 py-2 rounded-xl border border-zinc-700 bg-zinc-900 text-xs" />
+            <input id="customHeightInput" type="number" placeholder="Height" class="px-3 py-2 rounded-xl border border-zinc-700 bg-zinc-900 text-xs" />
+          </div>
+          <div>
+            <label class="text-xs text-zinc-400">Bitrate Presets</label>
+            <div id="bitratePresetButtons" class="grid grid-cols-3 gap-2 mt-1"></div>
+          </div>
+          <p class="text-[11px] p-2.5 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20">
+            Note: Increasing output bitrate or resolution increases file size, but cannot restore lost original quality.
+          </p>
+        </div>
+
+        <!-- Audio Controls -->
+        <div id="panelAudio" class="hidden space-y-4">
+          <h2 class="font-bold text-base">Audio Tools</h2>
+          <label class="flex items-center justify-between p-3 rounded-xl border border-zinc-700 cursor-pointer text-xs font-medium">
+            <span>Mute / Remove Original Audio</span>
+            <input id="muteAudioCheckbox" type="checkbox" class="accent-blue-600 w-4 h-4" />
+          </label>
+          <div>
+            <div class="flex justify-between text-xs mb-1"><span>Audio Volume</span><span id="volumeVal">100%</span></div>
+            <input id="volumeSlider" type="range" min="0" max="200" value="100" class="w-full accent-blue-600" />
+          </div>
+          <button id="extractAudioBtn" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold transition">
+            Extract Audio Track
+          </button>
+        </div>
+
+        <!-- Shared FPS & Export Button -->
+        <div id="exportFooter" class="pt-4 border-t border-zinc-800/60 space-y-3">
+          <div>
+            <label class="text-xs text-zinc-400">Frame Rate (FPS)</label>
+            <div id="fpsButtons" class="flex gap-1.5 mt-1"></div>
+          </div>
+          <button id="startExportBtn" class="w-full py-3.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold shadow-lg shadow-blue-600/25 transition">
+            Start Export
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- EXPORT HISTORY VIEW -->
+    <section id="historyView" class="hidden space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-xl font-bold">Export History</h2>
+        <span id="historyCount" class="text-xs text-zinc-400">0 files saved</span>
+      </div>
+      <div id="historyList" class="space-y-3"></div>
+    </section>
+
+    <!-- SETTINGS VIEW -->
+    <section id="settingsView" class="hidden p-6 rounded-2xl border border-zinc-800 bg-[#121215] space-y-4 max-w-2xl">
+      <h2 class="text-xl font-bold">Settings</h2>
+      <div class="flex items-center justify-between py-2 border-b border-zinc-800/40">
+        <div>
+          <p class="text-sm font-medium">Appearance Theme</p>
+          <p class="text-xs text-zinc-400">Switch between dark studio mode and light mode</p>
+        </div>
+        <button id="settingsThemeBtn" class="px-3 py-1.5 rounded-xl border border-zinc-700 text-xs font-medium">Dark Mode</button>
+      </div>
+      <div class="text-xs space-y-1.5">
+        <p class="font-semibold">Engine Information</p>
+        <p class="text-zinc-400">Local Processing: HTML5 Canvas + Web Audio + MediaRecorder API</p>
+        <p class="text-zinc-400">Cloud Uploads: Disabled (100% on-device)</p>
+        <p class="text-zinc-400">Original Files: Never modified or overwritten</p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // =========================================================================
+    // VEDIT PRO – Standalone HTML5 Video Editor & Converter Logic
+    // =========================================================================
+
+    const FORMAT_OPTIONS = [
+      { id: 'webm', label: 'WEBM', mime: 'video/webm;codecs=vp9', fallback: 'video/webm', desc: 'Open web format, great compression with VP9/VP8.' },
+      { id: 'mp4', label: 'MP4', mime: 'video/mp4;codecs=avc1', fallback: 'video/mp4', desc: 'Universal compatibility across Android, iOS & web.' },
+      { id: 'mkv', label: 'MKV', mime: 'video/webm;codecs=vp9', fallback: 'video/webm', desc: 'Matroska container (uses native WebM/VP9 muxing in browser).' },
+      { id: 'mov', label: 'MOV', mime: 'video/mp4', fallback: 'video/webm', desc: 'QuickTime container (uses H.264/MP4 where supported).' },
+      { id: 'avi', label: 'AVI', mime: 'video/webm', fallback: 'video/webm', desc: 'Legacy container (exported via supported browser codec).' },
+      { id: '3gp', label: '3GP', mime: 'video/webm', fallback: 'video/webm', desc: 'Compact mobile format.' },
+    ];
+
+    const CODEC_OPTIONS = [
+      { id: 'vp9', label: 'VP9', mime: 'video/webm;codecs=vp9', info: 'High efficiency open codec. Excellent quality at lower bitrates.' },
+      { id: 'vp8', label: 'VP8', mime: 'video/webm;codecs=vp8', info: 'Widely supported open codec. Fast encoding on low-end devices.' },
+      { id: 'h264', label: 'H.264 / AVC', mime: 'video/mp4;codecs=avc1', info: 'Best hardware compatibility across all Android smartphones.' },
+      { id: 'h265', label: 'H.265 / HEVC', mime: 'video/mp4;codecs=hvc1', info: 'Next-gen compression (hardware support varies by device).' },
+      { id: 'av1', label: 'AV1', mime: 'video/webm;codecs=av01', info: 'Ultra-efficient royalty-free codec (supported on newer devices).' },
+    ];
+
+    const RESOLUTION_PRESETS = [
+      { id: 'original', label: 'Original', w: null, h: null },
+      { id: '4k', label: '4K (2160p)', w: 3840, h: 2160 },
+      { id: '2k', label: '2K (1440p)', w: 2560, h: 1440 },
+      { id: '1080p', label: '1080p FHD', w: 1920, h: 1080 },
+      { id: '720p', label: '720p HD', w: 1280, h: 720 },
+      { id: '480p', label: '480p SD', w: 854, h: 480 },
+      { id: '360p', label: '360p', w: 640, h: 360 },
+      { id: 'custom', label: 'Custom', w: null, h: null },
+    ];
+
+    const BITRATE_PRESETS = [
+      { label: '500 Kbps', bps: 500000 },
+      { label: '1 Mbps', bps: 1000000 },
+      { label: '2 Mbps', bps: 2000000 },
+      { label: '5 Mbps', bps: 5000000 },
+      { label: '8 Mbps', bps: 8000000 },
+      { label: '10 Mbps', bps: 10000000 },
+    ];
+
+    const COMPRESSION_PRESETS = [
+      { id: 'max', label: 'Maximum Quality', bitrate: 8000000, scale: 1.0, desc: 'Virtually lossless visual quality.' },
+      { id: 'high', label: 'High Quality', bitrate: 4000000, scale: 1.0, desc: 'Sharp detail with moderate file size.' },
+      { id: 'balanced', label: 'Balanced', bitrate: 2000000, scale: 0.75, desc: 'Best trade-off between size and clarity.' },
+      { id: 'small', label: 'Small Size', bitrate: 800000, scale: 0.5, desc: 'Ideal for WhatsApp, email & quick sharing.' },
+      { id: 'custom', label: 'Custom Settings', bitrate: null, scale: null, desc: 'Manually configure bitrate and target size.' },
+    ];
+
+    const DASHBOARD_TOOLS = [
+      { id: 'editor', title: 'Video Editor', subtitle: 'Trim, crop, filters & text', icon: '✂️' },
+      { id: 'compressor', title: 'Video Compressor', subtitle: 'Reduce file size smartly', icon: '🗜️' },
+      { id: 'converter', title: 'Video Converter', subtitle: 'MP4, WEBM, MKV & codecs', icon: '🔄' },
+      { id: 'resizer', title: 'Resolution Changer', subtitle: '4K down to 360p & bitrate', icon: '📐' },
+      { id: 'audio', title: 'Audio Extractor', subtitle: 'Extract, mute & volume', icon: '🎵' },
+      { id: 'trimmer', title: 'Video Trimmer', subtitle: 'Quick cut & speed control', icon: '⏱️' },
+      { id: 'history', title: 'Export History', subtitle: 'Manage saved outputs', icon: '📂' },
+      { id: 'settings', title: 'Settings', subtitle: 'Theme & defaults', icon: '⚙️' },
+    ];
+
+    const FPS_OPTIONS = [24, 25, 30, 50, 60];
+    const SPEED_OPTIONS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4];
+
+    // App State
+    const state = {
+      darkMode: true,
+      activeTab: 'dashboard',
+      videoFile: null,
+      videoUrl: null,
+      watermarkUrl: null,
+      meta: { name: '', size: 0, duration: 0, width: 0, height: 0 },
+      trimStart: 0,
+      trimEnd: 0,
+      speed: 1,
+      rotate: 0,
+      flipH: false,
+      flipV: false,
+      brightness: 100,
+      contrast: 100,
+      saturation: 100,
+      muteAudio: false,
+      volume: 100,
+      overlayText: '',
+      overlayColor: '#ffffff',
+      formatId: 'webm',
+      codecId: 'vp9',
+      resId: 'original',
+      customW: 1280,
+      customH: 720,
+      videoBitrate: 2000000,
+      audioBitrate: 128000,
+      fps: 30,
+      compressionPreset: 'balanced',
+      isProcessing: false,
+      cancelRequested: false,
+      recorder: null,
+      history: [],
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    // Helpers
+    const formatBytes = (b) => {
+      if (!b || b <= 0) return '0 B';
+      const k = 1024, sizes = ['B', 'KB', 'MB', 'GB'];
+      const i = Math.floor(Math.log(b) / Math.log(k));
+      return `${(b / Math.pow(k, i)).toFixed(2)} ${sizes[i]}`;
+    };
+
+    const formatTime = (sec) => {
+      if (!Number.isFinite(sec) || sec < 0) return '00:00';
+      return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
+    };
+
+    const showToast = (msg) => {
+      $('toastText').textContent = msg;
+      $('toast').classList.remove('hidden');
+      setTimeout(() => $('toast').classList.add('hidden'), 3200);
+    };
+
+    const showError = (msg) => {
+      $('errorText').textContent = '⚠️ ' + msg;
+      $('errorBanner').classList.remove('hidden');
+    };
+
+    const pickSupportedMime = (preferred, fallback = 'video/webm') => {
+      if (typeof MediaRecorder === 'undefined') return null;
+      if (preferred && MediaRecorder.isTypeSupported(preferred)) return preferred;
+      if (fallback && MediaRecorder.isTypeSupported(fallback)) return fallback;
+      for (const c of ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4']) {
+        if (MediaRecorder.isTypeSupported(c)) return c;
+      }
+      return '';
+    };
+
+    const getOutputDims = () => {
+      const ow = state.meta.width || 1280, oh = state.meta.height || 720;
+      if (state.resId === 'original') return { w: ow, h: oh };
+      if (state.resId === 'custom') return { w: Math.max(160, state.customW || ow), h: Math.max(120, state.customH || oh) };
+      const p = RESOLUTION_PRESETS.find((r) => r.id === state.resId);
+      return (p && p.w && p.h) ? { w: p.w, h: p.h } : { w: ow, h: oh };
+    };
+
+    const updateSummary = () => {
+      const dims = getOutputDims();
+      const fmt = FORMAT_OPTIONS.find((f) => f.id === state.formatId);
+      const codec = CODEC_OPTIONS.find((c) => c.id === state.codecId);
+      const effDur = Math.max(0.5, (state.trimEnd || state.meta.duration || 0) - state.trimStart) / state.speed;
+      const est = effDur > 0 ? ((state.videoBitrate + (state.muteAudio ? 0 : state.audioBitrate)) * effDur) / 8 : 0;
+      $('summaryFormat').textContent = fmt ? fmt.label : 'WEBM';
+      $('summaryRes').textContent = `${dims.w}×${dims.h}`;
+      $('summaryFpsCodec').textContent = `${state.fps} FPS • ${codec ? codec.label : 'VP9'}`;
+      $('summarySize').textContent = formatBytes(est);
+    };
+
+    const updatePreviewStyle = () => {
+      const v = $('previewVideo');
+      v.style.filter = `brightness(${state.brightness}%) contrast(${state.contrast}%) saturate(${state.saturation}%)`;
+      v.style.transform = `rotate(${state.rotate}deg) scaleX(${state.flipH ? -1 : 1}) scaleY(${state.flipV ? -1 : 1})`;
+      v.muted = state.muteAudio;
+      v.playbackRate = state.speed;
+      const ov = $('overlayTextPreview');
+      if (state.overlayText.trim()) {
+        ov.textContent = state.overlayText;
+        ov.style.color = state.overlayColor;
+        ov.classList.remove('hidden');
+      } else {
+        ov.classList.add('hidden');
+      }
+      updateSummary();
+    };
+
+    const switchTab = (tab) => {
+      state.activeTab = tab;
+      $('dashboardView').classList.toggle('hidden', tab !== 'dashboard');
+      $('historyView').classList.toggle('hidden', tab !== 'history');
+      $('settingsView').classList.toggle('hidden', tab !== 'settings');
+      const isStudio = ['editor', 'compressor', 'converter', 'resizer', 'audio', 'trimmer'].includes(tab);
+      $('studioView').classList.toggle('hidden', !isStudio);
+      $('backToDashBtn').classList.toggle('hidden', tab === 'dashboard');
+
+      $('panelEditor').classList.toggle('hidden', tab !== 'editor' && tab !== 'trimmer');
+      $('panelCompressor').classList.toggle('hidden', tab !== 'compressor');
+      $('panelConverter').classList.toggle('hidden', tab !== 'converter');
+      $('panelResizer').classList.toggle('hidden', tab !== 'resizer');
+      $('panelAudio').classList.toggle('hidden', tab !== 'audio');
+      $('exportFooter').classList.toggle('hidden', tab === 'audio');
+
+      if (tab === 'history') renderHistory();
+      updateSummary();
+    };
+
+    const renderDynamicControls = () => {
+      // Dashboard Grid
+      $('dashboardGrid').innerHTML = DASHBOARD_TOOLS.map((t) => `
+        <button data-tab="${t.id}" class="dash-btn p-4 rounded-2xl border border-zinc-800 bg-[#121215] hover:border-blue-500/60 transition text-left space-y-2.5">
+          <div class="w-11 h-11 rounded-xl bg-blue-600/10 text-blue-500 flex items-center justify-center text-2xl">${t.icon}</div>
+          <div>
+            <h3 class="font-semibold text-sm">${t.title}</h3>
+            <p class="text-xs text-zinc-400 mt-0.5">${t.subtitle}</p>
+          </div>
+        </button>
+      `).join('');
+      document.querySelectorAll('.dash-btn').forEach((b) => b.onclick = () => switchTab(b.dataset.tab));
+
+      // Speed buttons
+      $('speedButtons').innerHTML = SPEED_OPTIONS.map((sp) => `
+        <button data-sp="${sp}" class="sp-btn px-2.5 py-1 rounded-lg text-xs font-medium border ${state.speed === sp ? 'bg-blue-600 text-white border-blue-600' : 'border-zinc-700'}">${sp}x</button>
+      `).join('');
+      document.querySelectorAll('.sp-btn').forEach((b) => b.onclick = () => {
+        state.speed = Number(b.dataset.sp);
+        renderDynamicControls();
+        updatePreviewStyle();
+      });
+
+      // Compression presets
+      $('compressionPresetsList').innerHTML = COMPRESSION_PRESETS.map((p) => `
+        <button data-cp="${p.id}" class="cp-btn w-full p-3 rounded-xl border text-left transition ${state.compressionPreset === p.id ? 'border-blue-500 bg-blue-600/10' : 'border-zinc-700'}">
+          <p class="text-xs font-semibold">${p.label}</p>
+          <p class="text-[11px] text-zinc-400">${p.desc}</p>
+        </button>
+      `).join('');
+      document.querySelectorAll('.cp-btn').forEach((b) => b.onclick = () => {
+        const p = COMPRESSION_PRESETS.find((x) => x.id === b.dataset.cp);
+        state.compressionPreset = p.id;
+        if (p.bitrate) {
+          state.videoBitrate = p.bitrate;
+          $('bitrateSlider').value = p.bitrate;
+          $('bitrateLabel').textContent = (p.bitrate / 1e6).toFixed(2) + ' Mbps';
+        }
+        if (state.meta.width && p.scale) {
+          state.resId = 'custom';
+          state.customW = Math.max(2, Math.round((state.meta.width * p.scale) / 2) * 2);
+          state.customH = Math.max(2, Math.round((state.meta.height * p.scale) / 2) * 2);
+          $('customWidthInput').value = state.customW;
+          $('customHeightInput').value = state.customH;
+        }
+        renderDynamicControls();
+        updateSummary();
+      });
+
+      // Formats
+      $('formatButtons').innerHTML = FORMAT_OPTIONS.map((f) => `
+        <button data-fmt="${f.id}" class="fmt-btn py-2 rounded-xl border text-xs font-semibold ${state.formatId === f.id ? 'bg-blue-600 text-white border-blue-600' : 'border-zinc-700'}">${f.label}</button>
+      `).join('');
+      $('formatDesc').textContent = FORMAT_OPTIONS.find((f) => f.id === state.formatId)?.desc || '';
+      document.querySelectorAll('.fmt-btn').forEach((b) => b.onclick = () => {
+        state.formatId = b.dataset.fmt;
+        renderDynamicControls();
+        updateSummary();
+      });
+
+      // Codecs
+      $('codecList').innerHTML = CODEC_OPTIONS.map((c) => `
+        <button data-codec="${c.id}" class="codec-btn w-full p-2.5 rounded-xl border text-left ${state.codecId === c.id ? 'border-blue-500 bg-blue-600/10' : 'border-zinc-700'}">
+          <p class="text-xs font-semibold">${c.label}</p>
+          <p class="text-[11px] text-zinc-400">${c.info}</p>
+        </button>
+      `).join('');
+      document.querySelectorAll('.codec-btn').forEach((b) => b.onclick = () => {
+        state.codecId = b.dataset.codec;
+        renderDynamicControls();
+        updateSummary();
+      });
+
+      // Resolution buttons
+      $('resolutionButtons').innerHTML = RESOLUTION_PRESETS.map((r) => `
+        <button data-res="${r.id}" class="res-btn py-2 px-3 rounded-xl border text-xs font-medium ${state.resId === r.id ? 'bg-blue-600 text-white border-blue-600' : 'border-zinc-700'}">${r.label}</button>
+      `).join('');
+      $('customResInputs').classList.toggle('hidden', state.resId !== 'custom');
+      document.querySelectorAll('.res-btn').forEach((b) => b.onclick = () => {
+        state.resId = b.dataset.res;
+        renderDynamicControls();
+        updateSummary();
+      });
+
+      // Bitrate presets
+      $('bitratePresetButtons').innerHTML = BITRATE_PRESETS.map((bp) => `
+        <button data-bp="${bp.bps}" class="bp-btn py-1.5 rounded-lg border text-xs ${state.videoBitrate === bp.bps ? 'bg-blue-600 text-white border-blue-600' : 'border-zinc-700'}">${bp.label}</button>
+      `).join('');
+      document.querySelectorAll('.bp-btn').forEach((b) => b.onclick = () => {
+        state.videoBitrate = Number(b.dataset.bp);
+        $('bitrateSlider').value = state.videoBitrate;
+        $('bitrateLabel').textContent = (state.videoBitrate / 1e6).toFixed(2) + ' Mbps';
+        renderDynamicControls();
+        updateSummary();
+      });
+
+      // FPS buttons
+      $('fpsButtons').innerHTML = FPS_OPTIONS.map((f) => `
+        <button data-fps="${f}" class="fps-btn flex-1 py-1.5 rounded-lg border text-xs font-medium ${state.fps === f ? 'bg-blue-600 text-white border-blue-600' : 'border-zinc-700'}">${f}</button>
+      `).join('');
+      document.querySelectorAll('.fps-btn').forEach((b) => b.onclick = () => {
+        state.fps = Number(b.dataset.fps);
+        renderDynamicControls();
+        updateSummary();
+      });
+    };
+
+    const renderHistory = () => {
+      $('historyCount').textContent = `${state.history.length} files saved`;
+      if (state.history.length === 0) {
+        $('historyList').innerHTML = `
+          <div class="p-10 rounded-2xl border border-zinc-800 bg-[#121215] text-center space-y-2">
+            <div class="text-3xl">📂</div>
+            <p class="text-sm font-medium">No exported files yet</p>
+            <p class="text-xs text-zinc-400">Process a video to see it here.</p>
+          </div>`;
+        return;
+      }
+      $('historyList').innerHTML = state.history.map((item) => `
+        <div class="p-4 rounded-2xl border border-zinc-800 bg-[#121215] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <p class="font-semibold text-sm">${item.name}</p>
+            <p class="text-xs text-zinc-400">${item.resolution} • ${item.codec} • ${formatBytes(item.size)} (was ${formatBytes(item.originalSize)}) • ${item.createdAt}</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <a href="${item.url}" download="${item.name}" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold">Download</a>
+            <button data-del="${item.id}" class="del-btn px-3 py-1.5 rounded-lg bg-red-600/15 text-red-400 hover:bg-red-600/25 text-xs font-medium">Delete</button>
+          </div>
+        </div>
+      `).join('');
+      document.querySelectorAll('.del-btn').forEach((b) => b.onclick = () => {
+        const id = b.dataset.del;
+        const target = state.history.find((i) => i.id === id);
+        if (target) URL.revokeObjectURL(target.url);
+        state.history = state.history.filter((i) => i.id !== id);
+        renderHistory();
+        showToast('File removed from history');
+      });
+    };
+
+    // Real Client-Side Video Export
+    const startExport = async () => {
+      if (!state.videoUrl || !state.meta.duration) {
+        showError('Please load a video file first.');
+        return;
+      }
+      if (typeof MediaRecorder === 'undefined') {
+        showError('MediaRecorder is not supported in this browser.');
+        return;
+      }
+      $('errorBanner').classList.add('hidden');
+      state.isProcessing = true;
+      state.cancelRequested = false;
+      $('progressContainer').classList.remove('hidden');
+      $('cancelExportBtn').classList.remove('hidden');
+      $('startExportBtn').disabled = true;
+      $('statusText').textContent = 'Preparing video pipeline...';
+      $('progressBar').style.width = '0%';
+      $('progressPercent').textContent = '0%';
+
+      try {
+        const fmt = FORMAT_OPTIONS.find((f) => f.id === state.formatId) || FORMAT_OPTIONS[0];
+        const codec = CODEC_OPTIONS.find((c) => c.id === state.codecId) || CODEC_OPTIONS[0];
+        const mimeType = pickSupportedMime(codec.mime, fmt.fallback);
+
+        const procVideo = document.createElement('video');
+        procVideo.src = state.videoUrl;
+        procVideo.crossOrigin = 'anonymous';
+        procVideo.muted = state.muteAudio;
+        procVideo.playsInline = true;
+        procVideo.playbackRate = state.speed;
+
+        await new Promise((res, rej) => {
+          procVideo.onloadedmetadata = res;
+          procVideo.onerror = () => rej(new Error('Failed to load video for processing.'));
+        });
+
+        const dims = getOutputDims();
+        const isRot90 = Math.abs(state.rotate) % 180 === 90;
+        const canvas = document.createElement('canvas');
+        canvas.width = isRot90 ? dims.h : dims.w;
+        canvas.height = isRot90 ? dims.w : dims.h;
+        const ctx = canvas.getContext('2d');
+
+        let wmImg = null;
+        if (state.watermarkUrl) {
+          wmImg = new Image();
+          wmImg.src = state.watermarkUrl;
+          await new Promise((r) => { wmImg.onload = r; wmImg.onerror = r; });
+        }
+
+        const cStream = canvas.captureStream(state.fps);
+        let finalStream = cStream;
+        if (!state.muteAudio) {
+          try {
+            const vStream = procVideo.captureStream ? procVideo.captureStream() : null;
+            if (vStream && vStream.getAudioTracks().length > 0) {
+              finalStream = new MediaStream([...cStream.getVideoTracks(), ...vStream.getAudioTracks()]);
+            }
+          } catch {}
+        }
+
+        const chunks = [];
+        const recorder = new MediaRecorder(finalStream, {
+          mimeType: mimeType || undefined,
+          videoBitsPerSecond: state.videoBitrate,
+          audioBitsPerSecond: state.muteAudio ? undefined : state.audioBitrate,
+        });
+        state.recorder = recorder;
+        recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+        const done = new Promise((r) => recorder.onstop = r);
+
+        procVideo.currentTime = state.trimStart;
+        await new Promise((r) => procVideo.onseeked = r);
+
+        const startT = state.trimStart;
+        const endT = Math.min(procVideo.duration, state.trimEnd || procVideo.duration);
+        const span = Math.max(0.1, endT - startT);
+
+        $('statusText').textContent = 'Encoding video frames...';
+        recorder.start(250);
+        await procVideo.play();
+
+        const draw = () => {
+          if (state.cancelRequested || procVideo.paused || procVideo.ended || procVideo.currentTime >= endT) {
+            procVideo.pause();
+            if (recorder.state !== 'inactive') recorder.stop();
+            return;
+          }
+          ctx.save();
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.filter = `brightness(${state.brightness}%) contrast(${state.contrast}%) saturate(${state.saturation}%)`;
+          ctx.translate(canvas.width / 2, canvas.height / 2);
+          ctx.rotate((state.rotate * Math.PI) / 180);
+          ctx.scale(state.flipH ? -1 : 1, state.flipV ? -1 : 1);
+          const dw = isRot90 ? canvas.height : canvas.width;
+          const dh = isRot90 ? canvas.width : canvas.height;
+          ctx.drawImage(procVideo, -dw / 2, -dh / 2, dw, dh);
+          ctx.restore();
+
+          if (state.overlayText.trim()) {
+            ctx.save();
+            const fs = Math.max(20, Math.round(canvas.height * 0.055));
+            ctx.font = `bold ${fs}px Inter, sans-serif`;
+            ctx.fillStyle = state.overlayColor;
+            ctx.textAlign = 'center';
+            ctx.shadowColor = 'rgba(0,0,0,0.75)';
+            ctx.shadowBlur = 8;
+            ctx.fillText(state.overlayText, canvas.width / 2, canvas.height - fs);
+            ctx.restore();
+          }
+          if (wmImg && wmImg.complete && wmImg.naturalWidth > 0) {
+            const ww = Math.round(canvas.width * 0.14);
+            const wh = Math.round((wmImg.naturalHeight / wmImg.naturalWidth) * ww);
+            ctx.drawImage(wmImg, canvas.width - ww - 20, 20, ww, wh);
+          }
+
+          const pct = Math.min(99, Math.round(((procVideo.currentTime - startT) / span) * 100));
+          $('progressBar').style.width = pct + '%';
+          $('progressPercent').textContent = pct + '%';
+          requestAnimationFrame(draw);
+        };
+        requestAnimationFrame(draw);
+        await done;
+
+        if (state.cancelRequested) return;
+
+        const blob = new Blob(chunks, { type: mimeType || 'video/webm' });
+        if (blob.size === 0) throw new Error('Export produced an empty file.');
+
+        const outUrl = URL.createObjectURL(blob);
+        const ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
+        const base = state.meta.name.replace(/\.[^/.]+$/, '');
+        const outName = `${base}_VEDIT_${dims.w}x${dims.h}.${ext}`;
+
+        state.history.unshift({
+          id: Date.now().toString(),
+          name: outName,
+          url: outUrl,
+          size: blob.size,
+          originalSize: state.meta.size,
+          resolution: `${dims.w}x${dims.h}`,
+          codec: codec.label,
+          createdAt: new Date().toLocaleTimeString(),
+        });
+
+        $('progressBar').style.width = '100%';
+        $('progressPercent').textContent = '100%';
+        $('statusText').textContent = `Completed! Output: ${formatBytes(blob.size)}`;
+        showToast('Export verified & ready!');
+      } catch (err) {
+        showError(err.message || 'An error occurred during video processing.');
+      } finally {
+        state.isProcessing = false;
+        $('cancelExportBtn').classList.add('hidden');
+        $('startExportBtn').disabled = false;
+      }
+    };
+
+    // Audio Extraction
+    const extractAudio = async () => {
+      if (!state.videoUrl) return showError('Please load a video first.');
+      state.isProcessing = true;
+      $('progressContainer').classList.remove('hidden');
+      $('statusText').textContent = 'Extracting audio track...';
+      try {
+        const av = document.createElement('video');
+        av.src = state.videoUrl;
+        av.crossOrigin = 'anonymous';
+        await new Promise((r, j) => { av.onloadedmetadata = r; av.onerror = () => j(new Error('Failed to load audio.')); });
+        const stream = av.captureStream ? av.captureStream() : null;
+        if (!stream || stream.getAudioTracks().length === 0) throw new Error('No audio track found or browser blocked capture.');
+        const aStream = new MediaStream(stream.getAudioTracks());
+        const mime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : 'audio/webm';
+        const rec = new MediaRecorder(aStream, { mimeType: mime });
+        const chunks = [];
+        rec.ondataavailable = (e) => e.data.size > 0 && chunks.push(e.data);
+        const done = new Promise((r) => rec.onstop = r);
+        rec.start();
+        await av.play();
+        const iv = setInterval(() => {
+          if (av.ended || av.paused) {
+            clearInterval(iv);
+            if (rec.state !== 'inactive') rec.stop();
+          } else {
+            const p = Math.min(99, Math.round((av.currentTime / av.duration) * 100));
+            $('progressBar').style.width = p + '%';
+            $('progressPercent').textContent = p + '%';
+          }
+        }, 200);
+        await done;
+        const blob = new Blob(chunks, { type: mime });
+        const url = URL.createObjectURL(blob);
+        state.history.unshift({
+          id: Date.now().toString(),
+          name: `${state.meta.name.replace(/\.[^/.]+$/, '')}_audio.webm`,
+          url,
+          size: blob.size,
+          originalSize: state.meta.size,
+          resolution: 'Audio Only',
+          codec: 'Opus',
+          createdAt: new Date().toLocaleTimeString(),
+        });
+        $('progressBar').style.width = '100%';
+        $('progressPercent').textContent = '100%';
+        $('statusText').textContent = `Audio extracted: ${formatBytes(blob.size)}`;
+        showToast('Audio extracted!');
+      } catch (e) {
+        showError(e.message || 'Audio extraction failed.');
+      } finally {
+        state.isProcessing = false;
+      }
+    };
+
+    // Event Listeners
+    const triggerFile = () => $('videoInput').click();
+    $('selectVideoBtn').onclick = triggerFile;
+    $('heroImportBtn').onclick = triggerFile;
+    $('emptyImportBtn').onclick = triggerFile;
+    $('changeVideoBtn').onclick = triggerFile;
+    $('logoBtn').onclick = () => switchTab('dashboard');
+    $('backToDashBtn').onclick = () => switchTab('dashboard');
+    $('dismissErrorBtn').onclick = () => $('errorBanner').classList.add('hidden');
+
+    const toggleTheme = () => {
+      state.darkMode = !state.darkMode;
+      document.documentElement.classList.toggle('dark', state.darkMode);
+      document.body.className = state.darkMode
+        ? 'bg-[#09090B] text-zinc-100 transition-colors duration-200 min-h-screen pb-16'
+        : 'bg-[#F8FAFC] text-zinc-900 transition-colors duration-200 min-h-screen pb-16';
+      $('themeToggleBtn').textContent = state.darkMode ? '☀️ Light' : '🌙 Dark';
+      $('settingsThemeBtn').textContent = state.darkMode ? 'Dark Mode' : 'Light Mode';
+    };
+    $('themeToggleBtn').onclick = toggleTheme;
+    $('settingsThemeBtn').onclick = toggleTheme;
+
+    $('videoInput').onchange = (e) => {
+      const file = e.target.files?.[0];
+      if (!file || !file.type.startsWith('video/')) return showError('Please select a valid video file.');
+      if (state.videoUrl) URL.revokeObjectURL(state.videoUrl);
+      state.videoFile = file;
+      state.videoUrl = URL.createObjectURL(file);
+      state.meta = { name: file.name, size: file.size, duration: 0, width: 0, height: 0 };
+      const pv = $('previewVideo');
+      pv.src = state.videoUrl;
+      pv.classList.remove('hidden');
+      $('emptyPreview').classList.add('hidden');
+      $('videoSummaryBar').classList.remove('hidden');
+      $('metaName').textContent = file.name;
+      $('metaDetails').textContent = formatBytes(file.size);
+      showToast(`Loaded: ${file.name}`);
+    };
+
+    $('previewVideo').onloadedmetadata = (e) => {
+      const v = e.target;
+      state.meta.duration = v.duration || 0;
+      state.meta.width = v.videoWidth || 0;
+      state.meta.height = v.videoHeight || 0;
+      state.trimStart = 0;
+      state.trimEnd = v.duration || 0;
+      state.customW = state.meta.width || 1280;
+      state.customH = state.meta.height || 720;
+      $('metaDetails').textContent = `${state.meta.width}×${state.meta.height} • ${formatTime(state.meta.duration)} • ${formatBytes(state.meta.size)}`;
+      $('trimStartInput').max = state.meta.duration;
+      $('trimEndInput').max = state.meta.duration;
+      $('trimEndInput').value = state.meta.duration;
+      $('trimEndLabel').textContent = formatTime(state.meta.duration);
+      $('customWidthInput').value = state.customW;
+      $('customHeightInput').value = state.customH;
+      updateSummary();
+    };
+
+    $('watermarkBtn').onclick = () => $('watermarkInput').click();
+    $('watermarkInput').onchange = (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      if (state.watermarkUrl) URL.revokeObjectURL(state.watermarkUrl);
+      state.watermarkUrl = URL.createObjectURL(f);
+      const wp = $('watermarkPreview');
+      wp.src = state.watermarkUrl;
+      wp.classList.remove('hidden');
+      $('watermarkBtn').textContent = '✓ Change Logo Watermark';
+      showToast('Watermark added');
+    };
+
+    $('trimStartInput').oninput = (e) => {
+      state.trimStart = Math.min(Number(e.target.value), state.trimEnd - 0.1);
+      $('trimStartLabel').textContent = formatTime(state.trimStart);
+      updateSummary();
+    };
+    $('trimEndInput').oninput = (e) => {
+      state.trimEnd = Math.max(Number(e.target.value), state.trimStart + 0.1);
+      $('trimEndLabel').textContent = formatTime(state.trimEnd);
+      updateSummary();
+    };
+    $('rotateBtn').onclick = () => {
+      state.rotate = (state.rotate + 90) % 360;
+      $('rotateBtn').textContent = `↻ Rotate (${state.rotate}°)`;
+      updatePreviewStyle();
+    };
+    $('flipHBtn').onclick = () => { state.flipH = !state.flipH; $('flipHBtn').classList.toggle('border-blue-500', state.flipH); updatePreviewStyle(); };
+    $('flipVBtn').onclick = () => { state.flipV = !state.flipV; $('flipVBtn').classList.toggle('border-blue-500', state.flipV); updatePreviewStyle(); };
+
+    $('brightnessInput').oninput = (e) => { state.brightness = Number(e.target.value); $('brightnessVal').textContent = state.brightness + '%'; updatePreviewStyle(); };
+    $('contrastInput').oninput = (e) => { state.contrast = Number(e.target.value); $('contrastVal').textContent = state.contrast + '%'; updatePreviewStyle(); };
+    $('saturationInput').oninput = (e) => { state.saturation = Number(e.target.value); $('saturationVal').textContent = state.saturation + '%'; updatePreviewStyle(); };
+    $('overlayTextInput').oninput = (e) => { state.overlayText = e.target.value; updatePreviewStyle(); };
+    $('overlayColorInput').oninput = (e) => { state.overlayColor = e.target.value; updatePreviewStyle(); };
+
+    $('bitrateSlider').oninput = (e) => {
+      state.videoBitrate = Number(e.target.value);
+      state.compressionPreset = 'custom';
+      $('bitrateLabel').textContent = (state.videoBitrate / 1e6).toFixed(2) + ' Mbps';
+      updateSummary();
+    };
+    $('targetSizeInput').oninput = (e) => {
+      const mb = parseFloat(e.target.value);
+      const dur = Math.max(1, (state.trimEnd || state.meta.duration || 1) - state.trimStart) / state.speed;
+      if (!Number.isNaN(mb) && mb > 0 && dur > 0) {
+        const bps = Math.max(250000, Math.round((mb * 8 * 1024 * 1024) / dur - (state.muteAudio ? 0 : state.audioBitrate)));
+        state.videoBitrate = bps;
+        $('bitrateSlider').value = bps;
+        $('bitrateLabel').textContent = (bps / 1e6).toFixed(2) + ' Mbps';
+        updateSummary();
+      }
+    };
+    $('customWidthInput').oninput = (e) => { state.customW = Number(e.target.value); updateSummary(); };
+    $('customHeightInput').oninput = (e) => { state.customH = Number(e.target.value); updateSummary(); };
+    $('muteAudioCheckbox').onchange = (e) => { state.muteAudio = e.target.checked; updatePreviewStyle(); };
+    $('volumeSlider').oninput = (e) => {
+      state.volume = Number(e.target.value);
+      $('volumeVal').textContent = state.volume + '%';
+      $('previewVideo').volume = Math.min(1, state.volume / 100);
+    };
+
+    $('startExportBtn').onclick = startExport;
+    $('extractAudioBtn').onclick = extractAudio;
+    $('cancelExportBtn').onclick = () => {
+      state.cancelRequested = true;
+      if (state.recorder && state.recorder.state !== 'inactive') state.recorder.stop();
+      state.isProcessing = false;
+      $('statusText').textContent = 'Export cancelled.';
+      $('cancelExportBtn').classList.add('hidden');
+      $('startExportBtn').disabled = false;
+      showToast('Export cancelled');
+    };
+
+    // Init
+    renderDynamicControls();
+    switchTab('dashboard');
+  </script>
+</body>
+</html>
